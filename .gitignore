@@ -1,0 +1,13 @@
+# data, trained models and results of your own runs
+data/
+outputs/
+
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+.DS_Store

@@ -7,9 +7,10 @@ Four methods that learn from images of good products only,<br>compared on three 
 [![Paper: PDF](https://img.shields.io/badge/paper-PDF-1A4273?style=flat-square)](paper/paper.pdf)
 [![Dataset: MVTec AD](https://img.shields.io/badge/dataset-MVTec_AD-0A9BDC?style=flat-square)](https://www.mvtec.com/company/research/datasets/mvtec-ad)
 [![PyTorch](https://img.shields.io/badge/PyTorch-E8590C?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org)
+[![Open in Colab](https://img.shields.io/badge/notebook-open_in_Colab-F9AB00?style=flat-square&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/asasemahmed/visual-defect-detection/blob/main/notebooks/AI_Quality_Inspection_Experiments.ipynb)
 [![Anomalib 2.9.1](https://img.shields.io/badge/Anomalib-2.9.1-59636E?style=flat-square)](https://github.com/open-edge-platform/anomalib)
 
-[Results](#results) · [The screw](#why-the-screw-is-hard) · [Methods](#methods) · [Setup](#setup) · [Paper](#paper) · [Cite](#cite)
+[Results](#results) · [The screw](#why-the-screw-is-hard) · [Methods](#methods) · [Setup](#setup) · [Run it](#run-it) · [Paper](#paper) · [Cite](#cite)
 
 </div>
 
@@ -81,6 +82,98 @@ All images are resized to 256 × 256 pixels, the random seed is 42, and all four
 
 Two limits to keep in mind when reading the numbers: PatchCore uses a larger backbone than PaDiM and FastFlow, so part of its lead may come from there. And only three of the 15 MVTec AD categories were tested, with one run each, so the intervals do not cover the randomness of the training.
 
+## Run it
+
+You need Python 3.11 or newer. A CUDA GPU is used if there is one; without it everything runs on the CPU, and FastFlow then takes very long.
+
+### Install
+
+```bash
+git clone https://github.com/asasemahmed/visual-defect-detection.git
+cd visual-defect-detection
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e .
+```
+
+### Download, train, test
+
+```bash
+python scripts/download_data.py  # bottle, leather and screw, 0.9 GB
+python scripts/train.py          # fits all four methods on all three categories
+python scripts/evaluate.py       # writes the result table and the figures
+```
+
+On the A100, fitting all twelve models took 33 minutes, and 30 of those were FastFlow. For a first try, take PaDiM on the bottle, which took 11 seconds there:
+
+```bash
+python scripts/download_data.py --category bottle
+python scripts/train.py --method padim --category bottle
+python scripts/evaluate.py --method padim --category bottle
+```
+
+### Inspect one image
+
+```bash
+python scripts/predict.py --method padim --category bottle --image data/MVTecAD/bottle/test/broken_large/000.png
+```
+
+This prints the anomaly score with the decision, good or defective, and saves the heatmap. The threshold comes from `evaluate.py`, so run that first.
+
+### Options
+
+`--method` takes one or more of `classical`, `padim`, `patchcore`, `fastflow`, and `--category` one or more of `bottle`, `leather`, `screw`. Leave them out to use all. The defaults are the settings of the paper.
+
+| Option of `train.py` | Default | |
+|:--|:--|:--|
+| `--epochs` | 100 | FastFlow only; its paper uses 500 |
+| `--coreset` | 0.1 | share of the patch features that PatchCore keeps |
+| `--batch-size` | 32 | |
+| `--seed` | 42 | |
+| `--workers` | 2 | processes that load images |
+| `--overwrite` | off | train again even if the model is already saved |
+
+`--data-dir` and `--output-dir` change the folders, and `--help` lists the options of each script.
+
+### What you get
+
+```text
+outputs/
+├── models/patchcore_screw/     the fitted model, its settings and training time
+├── runs/                       scores and example maps of every tested model
+├── results.csv                 all metrics with the 95 % intervals
+├── figures/                    AUROC bars, ROC curves, heatmaps, FastFlow loss
+└── predictions/                heatmaps from predict.py
+```
+
+The numbers in this README come from the [notebook](notebooks/AI_Quality_Inspection_Experiments.ipynb), which is saved with its outputs, and are also in [`results/results.csv`](results/results.csv). The scripts contain the same methods and the same evaluation, split into modules. On other hardware the values can differ slightly.
+
+## Code
+
+```text
+defect_detection/
+├── config.py          categories, methods and default settings
+├── data.py            download, images and masks
+├── classical.py       method 1: OpenCV baseline
+├── deep.py            methods 2 to 4: PaDiM, PatchCore and FastFlow with Anomalib
+├── evaluation.py      metrics, test loop, bootstrap intervals
+├── plots.py           heatmaps and charts
+├── store.py           saves and loads the fitted models
+└── cli.py             options that the scripts share
+scripts/               download_data.py, train.py, evaluate.py, predict.py
+tests/                 fast tests that need neither the dataset nor a GPU
+notebooks/             the original Colab notebook with all outputs
+results/               result table of the A100 run
+paper/                 the paper as PDF
+```
+
+Every detector has the same four methods: `fit`, `predict`, `save` and `load`. `predict` takes an RGB image and returns the anomaly map and the anomaly score, so a new method can be tested with the same evaluation as soon as it does that.
+
+```bash
+pip install -e ".[dev]"
+python -m pytest
+```
+
 ## Paper
 
 <a href="paper/paper.pdf"><img src="assets/paper-page-1.jpg" width="210" align="right" alt="First page of the paper"></a>
@@ -91,8 +184,6 @@ Asem Marwad, Technische Hochschule Deggendorf, 2026
 [Read the PDF](paper/paper.pdf) (4 pages). It has the equations, the pixel-level results for each category, the ROC curves on the screw and the full comparison with the published values.
 
 This is a course paper from the Machine Vision module in the winter semester 2026/27. It has not been peer reviewed.
-
-The code of the experiments is not in this repository yet.
 
 <br clear="right">
 
@@ -111,6 +202,6 @@ The code of the experiments is not in this repository yet.
 
 ## Data and licence
 
-The product images in the figures and in the paper are from [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad) by Bergmann et al. (CVPR 2019). The dataset is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which excludes commercial use, and the figures made from it are shared under the same licence. The dataset itself is not in this repository.
+The product images in the figures, the paper and the notebook are from [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad) by Bergmann et al. (CVPR 2019). The dataset is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which excludes commercial use, and the figures made from it are shared under the same licence. The dataset itself is not in this repository.
 
 PaDiM, PatchCore and FastFlow were run with [Anomalib](https://github.com/open-edge-platform/anomalib).
