@@ -8,6 +8,7 @@ Four methods that learn from images of good products only,<br>compared on three 
 [![Dataset: MVTec AD](https://img.shields.io/badge/dataset-MVTec_AD-0A9BDC?style=flat-square)](https://www.mvtec.com/company/research/datasets/mvtec-ad)
 [![PyTorch](https://img.shields.io/badge/PyTorch-E8590C?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org)
 [![Open in Colab](https://img.shields.io/badge/notebook-open_in_Colab-F9AB00?style=flat-square&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/asasemahmed/visual-defect-detection/blob/main/notebooks/AI_Quality_Inspection_Experiments.ipynb)
+[![MIT License](https://img.shields.io/badge/code-MIT_License-1F883D?style=flat-square)](LICENSE)
 [![Anomalib 2.9.1](https://img.shields.io/badge/Anomalib-2.9.1-59636E?style=flat-square)](https://github.com/open-edge-platform/anomalib)
 
 [Results](#results) · [The screw](#why-the-screw-is-hard) · [Methods](#methods) · [Setup](#setup) · [Run it](#run-it) · [Paper](#paper) · [Cite](#cite)
@@ -165,6 +166,7 @@ tests/                 fast tests that need neither the dataset nor a GPU
 notebooks/             the original Colab notebook with all outputs
 results/               result table of the A100 run
 paper/                 the paper as PDF
+LICENSE                MIT License for the code
 ```
 
 Every detector has the same four methods: `fit`, `predict`, `save` and `load`. `predict` takes an RGB image and returns the anomaly map and the anomaly score, so a new method can be tested with the same evaluation as soon as it does that.
@@ -201,6 +203,8 @@ This is a course paper from the Machine Vision module in the winter semester 202
 ```
 
 ## Data and licence
+
+The code is under the [MIT License](LICENSE), so you can use, change and share it, also commercially, as long as you keep the copyright notice. The licence covers the code only. The paper and the images are not part of it.
 
 The product images in the figures, the paper and the notebook are from [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad) by Bergmann et al. (CVPR 2019). The dataset is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which excludes commercial use, and the figures made from it are shared under the same licence. The dataset itself is not in this repository.
 
